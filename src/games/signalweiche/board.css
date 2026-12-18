@@ -1,0 +1,15 @@
+.signal-game { color: #f6f7ed; background: #162b25; }
+.signal-instructions { margin: 0; padding: 0 21px 12px; color: #c9d6c9; font-size: .86rem; line-height: 1.5; }
+.signal-circuit { display: grid; place-items: center; padding: 16px 4px; background-color: #203931; background-image: linear-gradient(90deg, #aac4a014 1px, transparent 1px), linear-gradient(#aac4a014 1px, transparent 1px); background-size: 19px 19px; border-block: 1px solid #3b5648; }
+.signal-board { box-sizing: border-box; display: grid; width: min(100%, calc(var(--size) * 62px + 17px)); grid-template-columns: repeat(var(--size), minmax(0, 1fr)); gap: 5px; padding: 8px; border: 1px solid #597562; border-radius: 10px; background: #172e26; }
+.signal-tile { box-sizing: border-box; aspect-ratio: 1; min-height: 44px; display: grid; place-items: center; padding: 0; border: 1px solid #517363; border-radius: 6px; background: #28473b; color: #b6c7b9; cursor: pointer; }
+.signal-tile:hover { border-color: #d8e6ab; }
+.signal-tile[aria-pressed=true] { background: #d9e8a3; color: #31492e; border-color: #e0eead; box-shadow: inset 0 0 12px #ffffde66; }
+.signal-tile[aria-disabled=true] { cursor: default; }
+.signal-tile:focus-visible { outline: 3px solid #f8d098; outline-offset: 1px; z-index: 1; }
+.signal-light { width: 31%; aspect-ratio: 1; border-radius: 50%; border: 1px solid currentColor; }
+.signal-tile[aria-pressed=true] .signal-light { background: currentColor; border-radius: 32%; transform: rotate(45deg); }
+.signal-counters { display: flex; gap: 18px; padding: 8px 21px; }
+.signal-counters strong, .signal-counters span { display: block; }
+.signal-counters strong { font-size: 1.07rem; font-variant-numeric: tabular-nums; }
+.signal-counters span { font-size: .73rem; color: #c9d6c9; }

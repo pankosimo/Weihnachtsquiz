@@ -1,0 +1,76 @@
+{
+  "schemaVersion": 1,
+  "id": "winter-werkstatt",
+  "revision": 1,
+  "title": "Die Winterwerkstatt",
+  "introduction": "In der Werkstatt wartet ein versiegeltes Geschenk. Beantworte die Fragen am Eingang, löse die beiden Aufgaben in beliebiger Reihenfolge und öffne das Geschenk im Finale.",
+  "levels": [
+    {
+      "id": "eingang",
+      "title": "Am Werkstatttor",
+      "description": "Löse zwei Fragen, um die Werkstatt zu öffnen.",
+      "moduleId": "quiz",
+      "hints": ["Eine einzelne Schneeflocke hilft bei Frage 1. Bei Frage 2 geht es um gefrorenes Wasser."],
+      "config": {
+        "questions": [
+          { "prompt": "Wie viele Arme hat ein sternförmiger Schneekristall typischerweise?", "options": ["Vier", "Sechs", "Acht"], "answer": 1 },
+          { "prompt": "Wie heißt Wasser im festen Zustand?", "options": ["Nebel", "Dampf", "Eis"], "answer": 2 }
+        ]
+      }
+    },
+    {
+      "id": "sternwarte",
+      "title": "Die Sternwarte",
+      "description": "Ordne den hellsten Stern am Tag ein.",
+      "moduleId": "quiz",
+      "requires": ["eingang"],
+      "hints": ["Denk daran, wodurch es auf der Erde hell wird."],
+      "config": {
+        "questions": [
+          { "prompt": "Welcher Stern ist der Erde am nächsten?", "options": ["Die Sonne", "Der Polarstern", "Sirius"], "answer": 0 }
+        ]
+      }
+    },
+    {
+      "id": "lager",
+      "title": "Das Papierlager",
+      "description": "Finde die passende Form für ein Geschenkband.",
+      "moduleId": "quiz",
+      "requires": ["eingang"],
+      "hints": ["Die dünnen Teile der Form laufen an einer Spitze zusammen."],
+      "config": {
+        "questions": [
+          { "prompt": "Welche Form hat genau drei Ecken?", "options": ["Ein Quadrat", "Ein Dreieck", "Ein Kreis"], "answer": 1 }
+        ]
+      }
+    },
+    {
+      "id": "finale",
+      "title": "Das versiegelte Geschenk",
+      "description": "Öffne das Geschenk mit der letzten richtigen Antwort.",
+      "moduleId": "quiz",
+      "requires": ["sternwarte", "lager"],
+      "config": {
+        "questions": [
+          { "prompt": "Was kommt im Kalender unmittelbar nach dem Dezember?", "options": ["November", "Februar", "Januar"], "answer": 2 }
+        ]
+      }
+    },
+    {
+      "id": "winterfund",
+      "title": "Ein Winterfund",
+      "description": "Optional: Reiche zwei Fotos für die private Galerie ein.",
+      "moduleId": "fotoaufgabe",
+      "config": {
+        "prompt": "Fotografiere zwei Gegenstände, die dich an Winter erinnern.",
+        "requiredPhotos": 2
+      }
+    }
+  ],
+  "reward": {
+    "title": "Dein Demo-Gutschein",
+    "description": "Du hast die Winterwerkstatt abgeschlossen. Dieser Beispielgutschein hat keinen Geldwert.",
+    "code": "WINTER-DEMO",
+    "requires": ["finale"]
+  }
+}
