@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test'
 import sharp from 'sharp'
 import { galleryCode, uploadCode } from './photo-test-settings.mjs'
 
-const uploadPath = '/api/photos/winter-werkstatt/winterfund/1'
+const uploadPath = '/api/photos/winter-werkstatt/weihnachtsbaeume/2'
 const listPath = '/api/gallery/photos'
 
 test('speichert Fotos nach Wiederholung und schützt sie in der mobilen Galerie', async ({ page, browser, baseURL }, info) => {
@@ -39,11 +39,23 @@ test('speichert Fotos nach Wiederholung und schützt sie in der mobilen Galerie'
     await gallery.getByRole('button', { name: 'Anmelden', exact: true }).click()
     await expect(gallery.getByText('Es wurden noch keine Fotos eingereicht.')).toBeVisible()
 
+    await page.addInitScript(() => {
+      const key = 'giftquest:progress:winter-werkstatt'
+      if (localStorage.getItem(key)) return
+      const deck = Array.from({ length: 20 }, (_, index) => index)
+      localStorage.setItem(key, JSON.stringify({
+        format: 1, missionId: 'winter-werkstatt', revision: 2,
+        attempts: {
+          quiz: { status: 'complete', stateVersion: 1, state: { cursor: 4 } },
+          memory: { status: 'complete', stateVersion: 1, state: { deck, open: [], found: deck } },
+        },
+      }))
+    })
     await page.goto('/')
-    await page.getByRole('button', { name: 'Mission starten' }).click()
-    await page.getByRole('button', { name: 'Ein Winterfund öffnen' }).click()
+    await page.getByRole('button', { name: 'Mission fortsetzen' }).click()
+    await page.getByRole('button', { name: 'Weihnachtsbäume öffnen' }).click()
     await page.getByLabel('Fotos auswählen').setInputFiles(files)
-    await expect(page.getByText('2 von 2 Fotos bereit')).toBeVisible()
+    await expect(page.getByText('2 Fotos bereit (mindestens 1)')).toBeVisible()
     await page.getByLabel('Upload-Code').fill(uploadCode)
     await page.route(uploadPath, (route) => route.abort(), { times: 1 })
     await page.getByRole('button', { name: 'Fotos hochladen und bestätigen' }).click()
@@ -57,7 +69,7 @@ test('speichert Fotos nach Wiederholung und schützt sie in der mobilen Galerie'
     await gallery.reload()
     const submission = gallery.getByRole('article')
     await expect(submission).toHaveCount(1)
-    await expect(submission.getByRole('heading', { name: 'Ein Winterfund' })).toBeVisible()
+    await expect(submission.getByRole('heading', { name: 'Weihnachtsbäume' })).toBeVisible()
     await expect(submission.getByText(/Die Winterwerkstatt/)).toBeVisible()
     await expect(submission.getByRole('img')).toHaveCount(2)
     const path = await submission.getByRole('img').first().getAttribute('src')
@@ -77,7 +89,15 @@ test('speichert Fotos nach Wiederholung und schützt sie in der mobilen Galerie'
 
     await page.reload()
     await page.getByRole('button', { name: 'Mission fortsetzen' }).click()
-    await expect(page.getByText('1 von 5 Leveln abgeschlossen')).toBeVisible()
+    await expect(page.getByText('3 von 4 Leveln abgeschlossen')).toBeVisible()
+    await page.getByRole('button', { name: 'Ein Gruppenfoto öffnen' }).click()
+    await page.getByLabel('Fotos auswählen').setInputFiles(files[0]!)
+    await expect(page.getByText('1 von 1 Fotos bereit')).toBeVisible()
+    await page.getByLabel('Upload-Code').fill(uploadCode)
+    await page.getByRole('button', { name: 'Fotos hochladen und bestätigen' }).click()
+    await expect(page.getByRole('heading', { name: 'Level abgeschlossen' })).toBeVisible()
+    await page.getByRole('button', { name: 'Zur Übersicht' }).click()
+    await expect(page.getByText('WINTER-DEMO')).toBeVisible()
   } finally {
     await owner.close()
   }

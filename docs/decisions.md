@@ -15,3 +15,7 @@ LocalStorage genügt für den Stand einer Demo auf einem Gerät und unter dersel
 ## 004 · Privater Fotospeicher und getrennte Zugänge
 
 Der optionale Node-Server speichert Fotos und Aufgabenzuordnung transaktional in SQLite außerhalb des Webroots. Das verhindert halbe Einreichungen und macht Wiederholungen nach verlorenen Antworten eindeutig. Ein separater Galerie-Code und eine befristete Cookie-Anmeldung schützen die Liste und jede Bilddatei. Der bestehende Fortschrittsspeicher behält nur den Abschlussstatus. [Ablauf und Einrichtung](private_photos.md)
+
+## 005 · Persönliche Mission als Serverkonfiguration
+
+Die gebaute App enthält die Demo. Die persönliche Missionsdatei und ihre Referenzbilder liegen außerhalb des Repositories und werden erst nach Eingabe des Missionscodes ausgeliefert. Für Foto-Uploads verwendet der Server dieselbe aktive Mission zur Aufgabenzuordnung. [Konfiguration](personal_mission.md)

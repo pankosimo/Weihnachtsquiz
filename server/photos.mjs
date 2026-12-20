@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url'
 import { DatabaseSync } from 'node:sqlite'
 import sharp from 'sharp'
 import demoMission from '../src/missions/winter-werkstatt.json' with { type: 'json' }
+import { createPlayerMission } from './player-mission.mjs'
 
 const project = fileURLToPath(new URL('../', import.meta.url))
 const maxPhoto = 20 * 1024 * 1024
@@ -84,7 +85,7 @@ async function body(request, max) {
   return Buffer.concat(chunks, bytes)
 }
 
-async function readPhotos(request, requiredPhotos) {
+async function readPhotos(request, requiredPhotos, maxPhotos) {
   const contentType = request.headers['content-type'] ?? ''
   if (!contentType.startsWith('multipart/form-data;')) {
     throw new RequestError(415, 'Bitte wähle Fotos für diese Aufgabe aus.')
@@ -96,7 +97,8 @@ async function readPhotos(request, requiredPhotos) {
   } catch {
     throw new RequestError(400, 'Die Fotos konnten nicht gelesen werden.')
   }
-  if (entries.length !== requiredPhotos || entries.some(([name, value]) => name !== 'photo' || !(value instanceof File))) {
+  if (entries.length < requiredPhotos || entries.length > maxPhotos
+    || entries.some(([name, value]) => name !== 'photo' || !(value instanceof File))) {
     throw new RequestError(400, 'Die Anzahl der Fotos passt nicht zur Aufgabe.')
   }
   const files = entries.map(([, file]) => file)
@@ -130,6 +132,10 @@ export function createPhotoApi(env = process.env) {
     || !/^[\w-]{32,128}$/.test(ownerCode ?? '') || playerCode === ownerCode)) {
     throw new Error('Fotospeicher benötigt ein privates Verzeichnis und zwei verschiedene Zufallscodes.')
   }
+  const privateMission = createPlayerMission(env.GIFTQUEST_MISSION_FILE, playerCode, {
+    body, json, sameSecret, RequestError,
+  })
+  const mission = privateMission?.data ?? demoMission
   const database = enabled ? openDatabase(directory) : undefined
   const signature = (value) => createHmac('sha256', ownerCode).update(value).digest('base64url')
   const cookie = (value, age) => (
@@ -161,14 +167,17 @@ export function createPhotoApi(env = process.env) {
   }
 
   async function upload(request, response, [missionId, levelId, revision]) {
-    if (!sameSecret(request.headers.authorization ?? '', `Bearer ${playerCode}`)) {
+    if (!privateMission?.authorized(request)
+      && !sameSecret(request.headers.authorization ?? '', `Bearer ${playerCode}`)) {
       throw new RequestError(401, 'Der Upload-Code ist ungültig.')
     }
-    const level = demoMission.id === missionId && String(demoMission.revision) === revision
-      ? demoMission.levels.find((item) => item.id === levelId && item.moduleId === 'fotoaufgabe')
+    const level = mission.id === missionId && String(mission.revision) === revision
+      ? mission.levels.find((item) => item.id === levelId && item.moduleId === 'fotoaufgabe')
       : undefined
     const requiredPhotos = level?.config.requiredPhotos
-    if (!Number.isInteger(requiredPhotos) || requiredPhotos < 1 || requiredPhotos > 5) {
+    const maxPhotos = level?.config.maxPhotos ?? requiredPhotos
+    if (!Number.isInteger(requiredPhotos) || !Number.isInteger(maxPhotos)
+      || requiredPhotos < 1 || maxPhotos < requiredPhotos || maxPhotos > 20) {
       throw new RequestError(404, 'Diese Fotoaufgabe ist nicht verfügbar.')
     }
     const key = [missionId, Number(revision), levelId]
@@ -179,11 +188,11 @@ export function createPhotoApi(env = process.env) {
     if (activeUploads >= 2) throw new RequestError(503, 'Der Fotospeicher ist gerade ausgelastet. Versuch es erneut.')
     activeUploads += 1
     try {
-      const images = await readPhotos(request, requiredPhotos)
+      const images = await readPhotos(request, requiredPhotos, maxPhotos)
       database.exec('BEGIN IMMEDIATE')
       try {
         if (!existing.get(...key)) {
-          const result = insertSubmission.run(...key, demoMission.title, level.title, new Date().toISOString())
+          const result = insertSubmission.run(...key, mission.title, level.title, new Date().toISOString())
           for (const image of images) insertPhoto.run(result.lastInsertRowid, image)
         }
         database.exec('COMMIT')
@@ -201,6 +210,10 @@ export function createPhotoApi(env = process.env) {
     response.setHeader('Cache-Control', 'no-store')
     response.setHeader('X-Content-Type-Options', 'nosniff')
     try {
+      if (path === '/api/mission' || path.startsWith('/api/mission/')) {
+        if (!privateMission) throw new RequestError(404, 'Keine private Mission eingerichtet.')
+        return await privateMission.handle(request, response, path)
+      }
       if (!enabled) throw new RequestError(503, 'Der private Fotospeicher ist noch nicht eingerichtet.')
       const uploadMatch = uploadRoute.exec(path)
       if (request.method === 'POST' && uploadMatch) return await upload(request, response, uploadMatch.slice(1))

@@ -22,7 +22,7 @@ export async function uploadLevelPhotos(mission: Mission, level: Level, files: r
   for (const file of files) data.append('photo', file)
   const result = await photoRequest(`/api/photos/${mission.id}/${level.id}/${mission.revision}`, {
     method: 'POST',
-    headers: { Authorization: `Bearer ${code}` },
+    headers: code ? { Authorization: `Bearer ${code}` } : undefined,
     body: data,
   })
   if (!z.object({ saved: z.literal(true) }).safeParse(result).success) {

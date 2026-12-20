@@ -54,7 +54,12 @@ function GamePanel({ level, attempt, dispatch, services }: {
   )
 }
 
-export function App({ mission, store }: { mission: Mission; store: ProgressStore }) {
+export function App({ mission, store, signedIn = false, showGallery = true }: {
+  mission: Mission
+  store: ProgressStore
+  signedIn?: boolean
+  showGallery?: boolean
+}) {
   const [loaded] = useState(() => loadProgress(mission, store))
   const [progress, setProgress] = useState(loaded.progress)
   const currentProgress = useRef(progress)
@@ -115,7 +120,7 @@ export function App({ mission, store }: { mission: Mission; store: ProgressStore
             <span className="brand-mark" aria-hidden="true">✦</span> GiftQuest
           </button>
           {screen.kind !== 'home' && <span className="nav-title">{mission.title}</span>}
-          {screen.kind === 'home' && <a className="nav-title" href="/galerie">Fotogalerie</a>}
+          {screen.kind === 'home' && showGallery && <a className="nav-title" href="/galerie">Fotogalerie</a>}
         </nav>
       </header>
       <main className="shell main">
@@ -202,6 +207,7 @@ export function App({ mission, store }: { mission: Mission; store: ProgressStore
                     dispatch={(action) => dispatch(activeLevel, action)}
                     services={activeLevel.moduleId === 'fotoaufgabe' ? {
                       uploadPhotos: (files, code) => uploadLevelPhotos(mission, activeLevel, files, code),
+                      uploadRequiresCode: !signedIn,
                     } : undefined}
                   />
                 </GameBoundary>

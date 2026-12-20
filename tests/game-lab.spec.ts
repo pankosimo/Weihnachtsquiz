@@ -1,57 +1,22 @@
 import { expect, test } from '@playwright/test'
 
-test('configures and solves Signalweiche, then resets the active run', async ({ page }) => {
+test('zeigt nur Quiz, Memory und die Fotoaufgabe', async ({ page }) => {
   await page.goto('/game-lab/')
-  await expect(page.getByRole('heading', { name: 'Signalweiche' })).toBeVisible()
-  await expect(page.getByRole('group', { name: 'Schaltbrett, 4 mal 4' }).getByRole('button')).toHaveCount(16)
-  await page.getByText('Leicht', { exact: false }).click()
-  await page.getByLabel('Text bei Erfolg').fill('Der Umschlag liegt beim Fenster.')
-  await page.getByRole('button', { name: 'Spiel starten' }).click()
-  const board = page.getByRole('group', { name: 'Schaltbrett, 3 mal 3' })
-  await expect(board.getByRole('button')).toHaveCount(9)
-  await page.getByRole('button', { name: 'Mobil', exact: true }).click()
-  await expect(page.getByRole('button', { name: 'Mobil', exact: true })).toHaveAttribute('aria-pressed', 'true')
-
-  for (const [index, coordinate] of ['Zeile 1, Spalte 1', 'Zeile 2, Spalte 2', 'Zeile 3, Spalte 3'].entries()) {
-    await page.getByRole('button', { name: 'Hinweis anzeigen' }).click()
-    await expect(page.getByRole('status').filter({ hasText: coordinate })).toBeVisible()
-    const tile = board.getByRole('button', { name: coordinate })
-    if (index === 0) await tile.press('Enter')
-    else await tile.click()
-  }
-  await expect(page.getByText('Gelöst!', { exact: false })).toHaveText('Gelöst! Der Umschlag liegt beim Fenster.')
-  await expect(board.locator('[aria-pressed=true]')).toHaveCount(9)
-
-  await page.getByText('Schwer', { exact: false }).click()
-  await page.getByRole('button', { name: 'Zurücksetzen' }).click()
-  await expect(board.getByRole('button')).toHaveCount(9)
-  await expect(board.locator('[aria-pressed=false]')).not.toHaveCount(0)
-  await page.getByLabel('Hinweise erlauben').uncheck()
-  await page.getByRole('button', { name: 'Spiel starten' }).click()
-  await expect(page.getByRole('group', { name: 'Schaltbrett, 5 mal 5' }).getByRole('button')).toHaveCount(25)
-  await expect(page.getByRole('button', { name: 'Hinweis anzeigen' })).toHaveCount(0)
-  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
-    await page.evaluate(() => window.innerWidth),
-  )
-})
-
-test('switches to the Core reference quiz and plays it in the Lab', async ({ page }) => {
-  await page.goto('/game-lab/')
-  await page.getByRole('button', { name: /Wissensquiz/ }).click()
-  await page.getByRole('radio', { name: '1900' }).check()
-  await page.getByRole('button', { name: 'Antwort prüfen' }).click()
-  await expect(page.getByText(/Das war noch nicht richtig/)).toBeVisible()
-  await page.getByRole('radio', { name: '2000' }).check()
-  await page.getByRole('button', { name: 'Antwort prüfen' }).click()
-  await page.getByRole('radio', { name: 'Quecksilber' }).check()
-  await page.getByRole('button', { name: 'Antwort prüfen' }).click()
-  await expect(page.getByText('Alle Fragen richtig beantwortet.')).toBeVisible()
+  const modules = page.getByRole('region', { name: 'Spielmodule' }).getByRole('button')
+  await expect(modules).toHaveCount(3)
+  await expect(modules.getByText('Quiz', { exact: true })).toBeVisible()
+  await expect(modules.getByText('Fotoaufgabe', { exact: true })).toBeVisible()
+  await modules.getByText('Memory', { exact: true }).click()
+  const board = page.getByRole('group', { name: 'Memory-Spielfeld' })
+  await expect(board.getByRole('button')).toHaveCount(20)
+  await board.getByRole('button', { name: 'Karte 1', exact: true }).click()
+  await expect(board.getByRole('button', { name: /^Karte 1:/ })).toHaveAttribute('aria-pressed', 'true')
 })
 
 test('configures alternate free-text answers and completes the quiz', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.goto('/game-lab/')
-  await page.getByRole('button', { name: /Freitext-Quiz/ }).click()
+  await page.getByRole('button', { name: 'Quiz Freitext' }).click()
   await page.getByLabel('Antworten für Frage 1').fill('Haselmaus\nSchlafmaus')
   await page.getByRole('button', { name: 'Spiel starten' }).click()
 
@@ -90,7 +55,7 @@ test('configures alternate free-text answers and completes the quiz', async ({ p
 test('plays the slideshow automatically and stops on its last image', async ({ page }) => {
   await page.clock.install()
   await page.goto('/game-lab/')
-  await page.getByRole('button', { name: /Freitext-Quiz/ }).click()
+  await page.getByRole('button', { name: 'Quiz Freitext' }).click()
   await page.getByRole('textbox', { name: 'Deine Antwort' }).fill('Haselmaus')
   await page.getByRole('button', { name: 'Antwort prüfen' }).click()
   const slideshow = page.getByRole('region', { name: 'Diashow' })

@@ -1,69 +1,113 @@
 {
   "schemaVersion": 1,
   "id": "winter-werkstatt",
-  "revision": 1,
+  "revision": 2,
   "title": "Die Winterwerkstatt",
-  "introduction": "In der Werkstatt wartet ein versiegeltes Geschenk. Beantworte die Fragen am Eingang, löse die beiden Aufgaben in beliebiger Reihenfolge und öffne das Geschenk im Finale.",
+  "introduction": "Beantworte vier Fragen, finde zehn Paare und erfülle die beiden Fotoaufgaben.",
   "levels": [
     {
-      "id": "eingang",
-      "title": "Am Werkstatttor",
-      "description": "Löse zwei Fragen, um die Werkstatt zu öffnen.",
-      "moduleId": "quiz",
-      "hints": ["Eine einzelne Schneeflocke hilft bei Frage 1. Bei Frage 2 geht es um gefrorenes Wasser."],
+      "id": "quiz",
+      "title": "Quiz",
+      "description": "Vier Fragen mit freien Antworten.",
+      "moduleId": "freitext-quiz",
       "config": {
         "questions": [
-          { "prompt": "Wie viele Arme hat ein sternförmiger Schneekristall typischerweise?", "options": ["Vier", "Sechs", "Acht"], "answer": 1 },
-          { "prompt": "Wie heißt Wasser im festen Zustand?", "options": ["Nebel", "Dampf", "Eis"], "answer": 2 }
+          {
+            "prompt": "Was fällt im Winter in weißen Flocken vom Himmel?",
+            "answers": [
+              "Schnee"
+            ]
+          },
+          {
+            "prompt": "Wie heißt gefrorenes Wasser?",
+            "answers": [
+              "Eis"
+            ]
+          },
+          {
+            "prompt": "Wie heißt der letzte Monat des Jahres?",
+            "answers": [
+              "Dezember"
+            ]
+          },
+          {
+            "prompt": "Welcher Stern ist der Erde am nächsten?",
+            "answers": [
+              "Sonne",
+              "Die Sonne"
+            ]
+          }
         ]
       }
     },
     {
-      "id": "sternwarte",
-      "title": "Die Sternwarte",
-      "description": "Ordne den hellsten Stern am Tag ein.",
-      "moduleId": "quiz",
-      "requires": ["eingang"],
-      "hints": ["Denk daran, wodurch es auf der Erde hell wird."],
+      "id": "memory",
+      "title": "Memory",
+      "description": "Finde alle zehn Paare.",
+      "moduleId": "memory",
+      "requires": [
+        "quiz"
+      ],
       "config": {
-        "questions": [
-          { "prompt": "Welcher Stern ist der Erde am nächsten?", "options": ["Die Sonne", "Der Polarstern", "Sirius"], "answer": 0 }
+        "cards": [
+          {
+            "alt": "Stern"
+          },
+          {
+            "alt": "Tanne"
+          },
+          {
+            "alt": "Glocke"
+          },
+          {
+            "alt": "Schlitten"
+          },
+          {
+            "alt": "Flocke"
+          },
+          {
+            "alt": "Mütze"
+          },
+          {
+            "alt": "Schal"
+          },
+          {
+            "alt": "Mond"
+          },
+          {
+            "alt": "Kerze"
+          },
+          {
+            "alt": "Kugel"
+          }
         ]
       }
     },
     {
-      "id": "lager",
-      "title": "Das Papierlager",
-      "description": "Finde die passende Form für ein Geschenkband.",
-      "moduleId": "quiz",
-      "requires": ["eingang"],
-      "hints": ["Die dünnen Teile der Form laufen an einer Spitze zusammen."],
-      "config": {
-        "questions": [
-          { "prompt": "Welche Form hat genau drei Ecken?", "options": ["Ein Quadrat", "Ein Dreieck", "Ein Kreis"], "answer": 1 }
-        ]
-      }
-    },
-    {
-      "id": "finale",
-      "title": "Das versiegelte Geschenk",
-      "description": "Öffne das Geschenk mit der letzten richtigen Antwort.",
-      "moduleId": "quiz",
-      "requires": ["sternwarte", "lager"],
-      "config": {
-        "questions": [
-          { "prompt": "Was kommt im Kalender unmittelbar nach dem Dezember?", "options": ["November", "Februar", "Januar"], "answer": 2 }
-        ]
-      }
-    },
-    {
-      "id": "winterfund",
-      "title": "Ein Winterfund",
-      "description": "Optional: Reiche zwei Fotos für die private Galerie ein.",
+      "id": "familienfoto",
+      "title": "Ein Gruppenfoto",
+      "description": "Reiche ein Foto für die private Galerie ein.",
       "moduleId": "fotoaufgabe",
+      "requires": [
+        "memory"
+      ],
       "config": {
-        "prompt": "Fotografiere zwei Gegenstände, die dich an Winter erinnern.",
-        "requiredPhotos": 2
+        "prompt": "Lade ein Foto von dir mit einer Gruppe hoch.",
+        "requiredPhotos": 1
+      }
+    },
+    {
+      "id": "weihnachtsbaeume",
+      "title": "Weihnachtsbäume",
+      "description": "Reiche eure Weihnachtsbaumfotos gesammelt ein.",
+      "moduleId": "fotoaufgabe",
+      "requires": [
+        "memory"
+      ],
+      "config": {
+        "prompt": "Lade Fotos von dir vor euren Weihnachtsbäumen hoch. Bestätige erst, wenn alle Fotos ausgewählt sind.",
+        "requiredPhotos": 1,
+        "maxPhotos": 20
       }
     }
   ],
@@ -71,6 +115,9 @@
     "title": "Dein Demo-Gutschein",
     "description": "Du hast die Winterwerkstatt abgeschlossen. Dieser Beispielgutschein hat keinen Geldwert.",
     "code": "WINTER-DEMO",
-    "requires": ["finale"]
+    "requires": [
+      "familienfoto",
+      "weihnachtsbaeume"
+    ]
   }
 }

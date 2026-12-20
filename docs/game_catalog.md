@@ -2,12 +2,15 @@
 
 | Modul-ID | Mechanik | Status | Demo |
 | --- | --- | --- | --- |
-| `signalweiche` | Schalterrätsel mit gekoppelten Nachbarfeldern | Erster Prototyp, Contract v1 | 3 × 3, 4 × 4 und 5 × 5 |
-| `quiz` | Wissen mit genau einer gültigen Antwort pro Frage | Core-Referenzmodul, im Playground verfügbar | Zwei allgemeine Wissensfragen |
-| `freitext-quiz` | Freitextantworten mit Diashow nach der Lösung | Contract v1, im Playground verfügbar | Zwei Fragen mit zwei bzw. drei Bildern |
-| `fotoaufgabe` | Fotomotiv vor Ort finden und Bilder auswählen | Contract v1, im Playground verfügbar | Einen Gegenstand fotografieren, der an Winter erinnert |
+| `freitext-quiz` | Freitextantworten mit Diashow nach der Lösung | Aktiv | Zwei Fragen mit zwei bzw. drei Bildern |
+| `memory` | Zehn Paare auf zwanzig gemischten Karten | Aktiv | Zehn Wintermotive als Platzhalter |
+| `fotoaufgabe` | Fotos auswählen und in der Mission privat einreichen | Aktiv | Einen Gegenstand fotografieren, der an Winter erinnert |
+| `signalweiche` | Schalterrätsel mit gekoppelten Nachbarfeldern | Archivierter Prototyp | 3 × 3, 4 × 4 und 5 × 5 |
+| `quiz` | Multiple Choice mit einer gültigen Antwort pro Frage | Archiviertes Referenzmodul | Zwei allgemeine Wissensfragen |
 
 ## Signalweiche
+
+Dieser Abschnitt dokumentiert den früheren Prototyp.
 
 Die Spielerin stellt ein unterbrochenes Signal wieder her, indem sie alle Felder zum Leuchten bringt. Ein Zug wechselt den Zustand des angetippten Felds und seiner direkten Nachbarn oben, unten, links und rechts. Wiederholtes Antippen desselben Felds hebt die Änderung auf. Leuchtende und dunkle Felder unterscheiden sich durch Farbe und Form. Das Modul unterstützt Maus, Touch und Tastatur.
 
@@ -40,6 +43,8 @@ Die Spielerin stellt ein unterbrochenes Signal wieder her, indem sie alle Felder
 **Weiterentwicklung.** Je nach Rückmeldung können Hinweise zuerst die Schaltregel erklären und erst beim zweiten Aufruf eine Position nennen. Weitere Lösungsbilder und Konfigurationen für echte Schalter oder Briefmarkierungen kommen nach dem Spieltest infrage.
 
 ## Wissensquiz
+
+Dieser Abschnitt dokumentiert das frühere Multiple-Choice-Modul.
 
 Das Referenzquiz stellt nacheinander Fragen mit je einer richtigen Antwort. Falsche Antworten lassen einen erneuten Versuch zu. Mit der letzten richtigen Antwort liefert das Modul `complete`. Ein Reset beginnt wieder bei der ersten Frage. Die Schwierigkeit ergibt sich aus den konfigurierten Fragen und Antwortoptionen.
 
@@ -94,8 +99,12 @@ Die Spielerin bekommt einen Fotoauftrag, wählt Bilder auf ihrem Gerät aus und 
 }
 ```
 
-Der Text kann bis zu 400 Zeichen lang sein. Die Anzahl kann zwischen eins und fünf liegen. Im Playground übernimmt **Spiel starten** die bearbeitete Konfiguration.
+Der Text kann bis zu 400 Zeichen lang sein. Die Anzahl kann zwischen eins und zwanzig liegen. `requiredPhotos` legt die genaue Anzahl fest. Bei zusätzlichem `maxPhotos` gibt `requiredPhotos` das Minimum an. Im Playground übernimmt **Spiel starten** die bearbeitete Konfiguration.
 
 **Technik.** Das Modul verwendet Contract v1. Der Spielstand enthält nur die Bestätigung des Auftrags. Bilddateien und Vorschauen leben im geöffneten Tab, solange die Spielansicht eingebunden ist. Beim Zurücksetzen wird die Bildauswahl verworfen.
 
-**Grenzen.** Die Demo prüft Anzahl, Dateigröße und Lesbarkeit, während die Spielerin das Motiv selbst beurteilt. Die Dateien werden weder übertragen noch im Spielstand gespeichert. Für eine spätere Abgabe an den Schenkenden oder eine Sichtung auf einem anderen Gerät braucht die Plattform einen Empfangs- und Speicherweg.
+Im Playground bleiben die Dateien als Vorschau im Tab. In der Mission schließt die Aufgabe erst nach dem privaten Upload ab. Die Spielerin beurteilt das Motiv anhand des Auftrags. [Private Fotoaufgaben](private_photos.md)
+
+## Memory
+
+Zehn Motive werden verdoppelt, gemischt und verdeckt ausgelegt. Bei einem passenden Paar bleiben die Karten offen. Zwei unterschiedliche Karten drehen sich nach einer Sekunde zurück. Der Spielstand enthält das gemischte Deck, die aufgedeckten Positionen und die gefundenen Paare.

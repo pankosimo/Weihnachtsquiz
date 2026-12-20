@@ -1,6 +1,6 @@
 # Game Module Contract v1
 
-`src/core/game-module.ts` ist die typisierte Referenz. `src/games/quiz/` enthält ein vollständiges Beispiel.
+`src/core/game-module.ts` ist die typisierte Referenz. `src/games/freitext-quiz/` enthält ein vollständiges Beispiel.
 
 | Element | Zusage |
 | --- | --- |
@@ -14,6 +14,8 @@
 ## Erweiterung 1.1 · Optionale Host-Dienste
 
 Die Spielansicht kann zusätzlich `services` erhalten. Der Core stellt seiner Fotoaufgabe `uploadPhotos(files, accessCode)` bereit. Das Promise wird nach bestätigter Speicherung erfüllt. Die Ansicht sendet erst danach ihre reguläre Abschlussaktion. Bei einer abgelehnten Anfrage behält sie die Auswahl für einen erneuten Versuch. Dateien und Zugangscodes werden über den Dienst übergeben und gehören weder in Aktionen noch in den serialisierten Zustand. Der Game-Lab-Host lässt den optionalen Dienst aus und verwendet weiterhin die lokale Vorschau. Die Vertragskennung bleibt für bestehende Module bei `1`.
+
+Die Erweiterung 1.2 ergänzt `uploadRequiresCode: false`, wenn der Host bereits eine authentifizierte Spielersitzung für den Upload verwendet.
 
 ## Status und Wiederherstellung
 

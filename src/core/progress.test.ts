@@ -14,68 +14,73 @@ function level(id: string) {
   if (!found) throw new Error(`Fehlender Testlevel ${id}`)
   return found
 }
-const entrance = level('eingang')
-const observatory = level('sternwarte')
-const stockroom = level('lager')
-const finale = level('finale')
-const answer = (option: number) => ({ type: 'answer', option })
+const quiz = level('quiz')
+const memory = level('memory')
+const groupPhoto = level('familienfoto')
+const trees = level('weihnachtsbaeume')
+const answer = (text: string) => ({ type: 'answer', text })
+const confirmPhotos = (count: number) => ({ type: 'confirm-photos', count })
 
-function finishEntrance() {
-  const started = startLevel(entrance, emptyProgress(mission))
-  const halfway = dispatchGameAction(entrance, started, answer(1))
-  return dispatchGameAction(entrance, halfway, answer(2))
+function finishQuiz() {
+  const started = startLevel(quiz, emptyProgress(mission))
+  return ['Schnee', 'Eis', 'Dezember', 'Sonne'].reduce(
+    (progress, response) => dispatchGameAction(quiz, progress, answer(response)), started,
+  )
 }
 
 describe('Missionsfortschritt', () => {
-  it('schaltet die parallelen Level frei und prüft beide Voraussetzungen des Finales', () => {
+  it('schaltet die Fotoaufgaben nach Quiz und Memory frei und prüft beide für den Gutschein', () => {
     const initial = emptyProgress(mission)
-    expect(startLevel(observatory, initial)).toBe(initial)
-    expect(dispatchGameAction(entrance, initial, answer(1))).toBe(initial)
-    const entered = finishEntrance()
-    expect(startLevel(entrance, entered)).toBe(entered)
-    expect(dispatchGameAction(entrance, entered, answer(0))).toBe(entered)
-    expect(levelStatus(observatory, entered)).toBe('available')
-    expect(levelStatus(stockroom, entered)).toBe('available')
-
-    const stocked = dispatchGameAction(stockroom, startLevel(stockroom, entered), answer(1))
-    expect(levelStatus(finale, stocked)).toBe('locked')
-    expect(rewardUnlocked(mission, stocked)).toBe(false)
-
-    const both = dispatchGameAction(observatory, startLevel(observatory, stocked), answer(0))
-    expect(levelStatus(finale, both)).toBe('available')
-    const complete = dispatchGameAction(finale, startLevel(finale, both), answer(2))
+    expect(startLevel(memory, initial)).toBe(initial)
+    expect(dispatchGameAction(quiz, initial, answer('Schnee'))).toBe(initial)
+    const entered = finishQuiz()
+    expect(startLevel(quiz, entered)).toBe(entered)
+    expect(dispatchGameAction(quiz, entered, answer('Schnee'))).toBe(entered)
+    expect(levelStatus(memory, entered)).toBe('available')
+    expect(levelStatus(trees, entered)).toBe('locked')
+    const mem = startLevel(memory, entered)
+    const state = mem.attempts.get(memory.id)?.state as { deck: number[] }
+    const matched = Array.from({ length: 10 }, (_, pair) => pair).reduce((progress, pair) => {
+      const first = dispatchGameAction(memory, progress, { type: 'flip', index: state.deck.indexOf(pair) })
+      return dispatchGameAction(memory, first, { type: 'flip', index: state.deck.indexOf(pair + 10) })
+    }, mem)
+    expect(levelStatus(groupPhoto, matched)).toBe('available')
+    expect(levelStatus(trees, matched)).toBe('available')
+    const partial = dispatchGameAction(trees, startLevel(trees, matched), confirmPhotos(2))
+    expect(rewardUnlocked(mission, partial)).toBe(false)
+    const complete = dispatchGameAction(groupPhoto, startLevel(groupPhoto, partial), confirmPhotos(1))
     expect(rewardUnlocked(mission, complete)).toBe(true)
   })
 
   it('speichert Fehlversuche und setzt das Quiz nach Wiederherstellung fort', () => {
-    const started = startLevel(entrance, emptyProgress(mission))
-    const halfway = dispatchGameAction(entrance, started, answer(1))
-    const failed = dispatchGameAction(entrance, halfway, answer(0))
+    const started = startLevel(quiz, emptyProgress(mission))
+    const halfway = dispatchGameAction(quiz, started, answer('Schnee'))
+    const failed = dispatchGameAction(quiz, halfway, answer('Wasser'))
     const { progress, reset } = restoreProgress(mission, encodeProgress(failed))
     expect(reset).toBe(false)
-    expect(progress.attempts.get(entrance.id)).toMatchObject({
-      status: 'failure', state: { cursor: 1 }, progress: 0.5,
+    expect(progress.attempts.get(quiz.id)).toMatchObject({
+      status: 'failure', state: { cursor: 1 }, progress: 0.25,
     })
-    expect(() => dispatchGameAction(entrance, progress, { type: 'invalid' })).toThrow()
-    const complete = dispatchGameAction(entrance, progress, answer(2))
-    expect(levelStatus(entrance, complete)).toBe('complete')
+    expect(() => dispatchGameAction(quiz, progress, { type: 'invalid' })).toThrow()
+    const continued = dispatchGameAction(quiz, progress, answer('Eis'))
+    expect(continued.attempts.get(quiz.id)?.state).toEqual({ cursor: 2 })
   })
 
   it('setzt bei einer inkompatiblen Modulversion auch abhängige Level zurück', () => {
-    const entered = finishEntrance()
-    const continued = startLevel(stockroom, entered)
-    const attempt = continued.attempts.get(entrance.id)
-    if (!attempt) throw new Error('Das Tor sollte abgeschlossen sein.')
-    continued.attempts.set(entrance.id, { ...attempt, stateVersion: 999 })
+    const entered = finishQuiz()
+    const continued = startLevel(memory, entered)
+    const attempt = continued.attempts.get(quiz.id)
+    if (!attempt) throw new Error('Das Quiz sollte abgeschlossen sein.')
+    continued.attempts.set(quiz.id, { ...attempt, stateVersion: 999 })
     const loaded = restoreProgress(mission, encodeProgress(continued))
     expect(loaded.reset).toBe(true)
     expect(loaded.progress.attempts.size).toBe(0)
-    expect(levelStatus(stockroom, loaded.progress)).toBe('locked')
+    expect(levelStatus(memory, loaded.progress)).toBe('locked')
   })
 
   it('verwirft Spielstände anderer Missionsrevisionen', () => {
     const nextMission = { ...mission, revision: mission.revision + 1 }
-    const restored = restoreProgress(nextMission, encodeProgress(finishEntrance()))
+    const restored = restoreProgress(nextMission, encodeProgress(finishQuiz()))
     expect(restored).toEqual({ reset: true, progress: emptyProgress(nextMission) })
   })
 
@@ -85,7 +90,7 @@ describe('Missionsfortschritt', () => {
       read: (id) => data.get(id) ?? null,
       write: (id, value) => { data.set(id, value) },
     }
-    const recorded: Progress = finishEntrance()
+    const recorded: Progress = finishQuiz()
     saveProgress(recorded, store)
     expect(loadProgress(mission, store)).toEqual({ progress: recorded, notice: '' })
     data.set(mission.id, '{')

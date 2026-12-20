@@ -17,6 +17,7 @@ export type GameTransition<State> = {
 
 export type GameViewServices = {
   uploadPhotos?: (photos: readonly File[], accessCode: string) => Promise<void>
+  uploadRequiresCode?: boolean
 }
 
 export type GameViewProps<Config, State, Action> = {

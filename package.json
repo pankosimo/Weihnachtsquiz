@@ -10,6 +10,7 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
+    "build:pages": "tsc --noEmit && vite build --mode pages --outDir dist-pages",
     "preview": "vite preview",
     "start": "node server/start.mjs",
     "typecheck": "tsc --noEmit",

@@ -1,6 +1,6 @@
 # GiftQuest
 
-GiftQuest ist eine modulare Web-App für Geschenkmissionen. „Die Winterwerkstatt“ führt durch vier Quizlevel mit verzweigtem Verlauf und einem freischaltbaren Beispielgutschein. Eine optionale Fotoaufgabe demonstriert den privaten Upload und die mobile Galerie.
+GiftQuest ist eine modulare Web-App für Geschenkmissionen. „Die Winterwerkstatt“ zeigt ein Quiz, ein Memory mit zehn Paaren und zwei Fotoaufgaben mit privatem Upload.
 
 ## Lokal starten
 
@@ -14,6 +14,12 @@ pnpm dev
 Die vom Entwicklungsserver angezeigte Adresse im Browser öffnen. Die Demo speichert ihren Fortschritt im Browser unter dieser Adresse. `pnpm build` erzeugt die statische Website in `dist/`. Mit `pnpm preview` lässt sie sich lokal prüfen.
 
 Private Uploads und die Galerie benötigen den Node-Server und ein privates Datenverzeichnis. Für den Zugriff vom Handy eine HTTPS-Adresse mit dem Pfad `/galerie` einrichten. [Einrichtung der Fotoaufgaben](docs/private_photos.md)
+
+Die persönliche Mission und ihre Fotos werden über ein privates Verzeichnis außerhalb des Projekts eingebunden. [Persönliche Weihnachtsmission](docs/personal_mission.md)
+
+## GitHub Pages
+
+`pnpm build:pages` erstellt die öffentliche Version mit Quiz und Memory in `dist-pages/`. Diese Version verwendet die Demo-Motive und läuft als statische Website. Der GitHub-Actions-Workflow veröffentlicht ausschließlich diesen Build. In den Repository-Einstellungen unter **Pages → Source** muss **GitHub Actions** ausgewählt sein.
 
 ## Tests
 

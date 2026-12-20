@@ -6,25 +6,15 @@ import { maxPhotoCount, maxPromptLength } from '../games/fotoaufgabe'
 import { photoTaskDemo } from '../games/fotoaufgabe/demo'
 import { maxAnswerLength } from '../games/freitext-quiz'
 import { freeTextDemo } from '../games/freitext-quiz/demo'
-import { signalDemos } from '../games/signalweiche/demo'
+import missionDemo from '../missions/winter-werkstatt.json'
 
-const quizDemo = { questions: [
-  { prompt: 'Welches Jahr hat 366 Tage?', options: ['1900', '2000', '2100'], answer: 1 },
-  { prompt: 'Welches dieser Elemente ist bei Raumtemperatur flüssig?', options: ['Kupfer', 'Zink', 'Quecksilber'], answer: 2 },
-] }
 const demos = {
-  signalweiche: { title: 'Signalweiche', category: 'Logikrätsel · 1–5 Min.', icon: '✦' },
-  quiz: { title: 'Wissensquiz', category: 'Wissen · 1 Min.', icon: '?' },
-  'freitext-quiz': { title: 'Freitext-Quiz', category: 'Wissen · 1 Min.', icon: 'Aa' },
+  'freitext-quiz': { title: 'Quiz', category: 'Freitext', icon: 'Aa' },
+  memory: { title: 'Memory', category: 'Zehn Paare', icon: '✦' },
   fotoaufgabe: { title: 'Fotoaufgabe', category: 'Vor Ort · 1–5 Min.', icon: '▣' },
 }
-const choices = [
-  { id: 'easy', title: 'Leicht', size: '3 × 3' },
-  { id: 'medium', title: 'Mittel', size: '4 × 4' },
-  { id: 'hard', title: 'Schwer', size: '5 × 5' },
-] as const
 type ModuleId = keyof typeof demos
-type Difficulty = keyof typeof signalDemos
+const memoryDemo = missionDemo.levels.find(({ moduleId }) => moduleId === 'memory')?.config
 
 function bindDemo(id: ModuleId, config: unknown): BoundGame {
   const game = gameRegistry.find((game) => game.id === id)
@@ -36,30 +26,24 @@ const demoAnswerDrafts = freeTextDemo.questions.map((question) => question.answe
 
 function newRun(bound: BoundGame) {
   const result: GameTransition<JsonValue> = { state: bound.initialize(), status: 'progress' }
-  return { bound, result, hint: undefined as string | undefined, revision: 0 }
+  return { bound, result, revision: 0 }
 }
 
 function Lab() {
-  const [id, setId] = useState<ModuleId>('signalweiche')
-  const [difficulty, setDifficulty] = useState<Difficulty>('medium')
-  const [reward, setReward] = useState<string>(signalDemos.medium.reward)
-  const [allowHints, setAllowHints] = useState(true)
+  const [id, setId] = useState<ModuleId>('freitext-quiz')
   const [answerDrafts, setAnswerDrafts] = useState(demoAnswerDrafts)
   const [photoPrompt, setPhotoPrompt] = useState(photoTaskDemo.prompt)
   const [requiredPhotos, setRequiredPhotos] = useState(photoTaskDemo.requiredPhotos)
   const [phone, setPhone] = useState(false)
   const [notice, setNotice] = useState('')
-  const [run, setRun] = useState(() => newRun(bindDemo('signalweiche', signalDemos.medium)))
-  const { bound, result, hint, revision } = run
+  const [run, setRun] = useState(() => newRun(bindDemo('freitext-quiz', freeTextDemo)))
+  const { bound, result, revision } = run
   const complete = result.status === 'complete'
-  const availableHint = complete ? undefined : bound.getHints(result.state)[0]
   const { View } = bound
 
   function start(nextId: ModuleId) {
-    let config: unknown = quizDemo
-    if (nextId === 'signalweiche') {
-      config = { ...signalDemos[difficulty], reward, allowHints }
-    } else if (nextId === 'freitext-quiz') {
+    let config: unknown = memoryDemo
+    if (nextId === 'freitext-quiz') {
       const drafts = id === nextId ? answerDrafts : demoAnswerDrafts
       const answerLists = drafts.map((draft) => draft.split('\n').map((answer) => answer.trim()).filter(Boolean))
       const invalid = answerLists.findIndex((answers) =>
@@ -95,7 +79,7 @@ function Lab() {
   function dispatch(action: unknown) {
     setRun((current) => {
       if (current.result.status === 'complete') return current
-      return { ...current, hint: undefined, result: current.bound.update(current.result.state, action) }
+      return { ...current, result: current.bound.update(current.result.state, action) }
     })
   }
 
@@ -132,27 +116,7 @@ function Lab() {
               onSubmit={(event) => { event.preventDefault(); start(id) }}
             >
               <h2 id="setup-title">Konfiguration</h2>
-              {id === 'signalweiche' ? <>
-                <fieldset>
-                  <legend>Schwierigkeit</legend>
-                  <div className="difficulty">
-                    {choices.map((choice) => (
-                      <label key={choice.id}>
-                        <input name="difficulty" type="radio" checked={difficulty === choice.id}
-                          onChange={() => setDifficulty(choice.id)} />
-                        <span>{choice.title}<small>{choice.size}</small></span>
-                      </label>
-                    ))}
-                  </div>
-                </fieldset>
-                <label className="reward" htmlFor="reward">Text bei Erfolg</label>
-                <textarea id="reward" rows={3} maxLength={250} value={reward}
-                  onChange={(event) => setReward(event.target.value)} />
-                <label className="toggle">
-                  <input type="checkbox" checked={allowHints} onChange={(event) => setAllowHints(event.target.checked)} />
-                  Hinweise erlauben
-                </label>
-              </> : id === 'freitext-quiz' ? (
+              {id === 'freitext-quiz' ? (
                 <fieldset>
                   <legend>Akzeptierte Antworten</legend>
                   <p className="fixed-demo" id="answer-drafts-help">Eine Variante pro Zeile.</p>
@@ -180,7 +144,7 @@ function Lab() {
                     ))}
                   </select>
                 </fieldset>
-              ) : <p className="fixed-demo">Demo mit zwei Wissensfragen.</p>}
+              ) : <p className="fixed-demo">Zehn Motive, jeweils als Kartenpaar.</p>}
               <div className="actions">
                 <button type="submit" className="start">Spiel starten</button>
                 <button type="button" className="reset" onClick={() => {
@@ -205,17 +169,12 @@ function Lab() {
                   <h2>{demos[id].title}</h2>
                   <span className="game-status"><span aria-hidden="true" />{complete ? 'Gelöst' : 'Im Spiel'}</span>
                 </div>
-                <div className={id === 'signalweiche' ? undefined : 'quiz-demo'}>
-                  {id === 'quiz' && complete
-                    ? <p>Alle Fragen richtig beantwortet.</p>
-                    : <View key={revision} state={result.state} dispatch={dispatch} />}
+                <div className="quiz-demo">
+                  {!complete && <View key={revision} state={result.state} dispatch={dispatch} />}
                 </div>
                 <div className="game-footer">
-                  {availableHint && <button className="hint" type="button" onClick={() => {
-                    setRun((current) => ({ ...current, hint: availableHint }))
-                  }}>Hinweis anzeigen</button>}
                   <p className="game-message" role="status">
-                    {complete ? ['Gelöst!', result.message].filter(Boolean).join(' ') : hint ?? result.message}
+                    {complete ? ['Gelöst!', result.message].filter(Boolean).join(' ') : result.message}
                   </p>
                 </div>
               </article>

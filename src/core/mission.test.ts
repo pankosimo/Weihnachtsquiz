@@ -6,19 +6,19 @@ import { loadMission } from './mission'
 describe('Missionskonfiguration', () => {
   it('löst Abhängigkeiten unabhängig von der Anzeigereihenfolge auf', () => {
     const mission = loadMission({ ...demo, levels: [...demo.levels].reverse() }, gameRegistry)
-    expect(mission.levels[0]?.id).toBe('winterfund')
+    expect(mission.levels[0]?.id).toBe('weihnachtsbaeume')
     expect(mission.dependencyOrder.map(({ id }) => id)).toEqual([
-      'winterfund', 'eingang', 'sternwarte', 'lager', 'finale',
+      'quiz', 'memory', 'weihnachtsbaeume', 'familienfoto',
     ])
   })
 
   it.each([
-    ['unbekannte Module', 'eingang', { moduleId: 'missing' }, /unbekanntes Modul/],
-    ['fehlende Voraussetzungen', 'eingang', { requires: ['missing'] }, /Unbekannte Level-Voraussetzung/],
-    ['Zyklen', 'eingang', { requires: ['finale'] }, /Zyklische Voraussetzung/],
-    ['doppelte Level-IDs', 'lager', { id: 'eingang' }, /Doppelte Level-ID/],
-    ['doppelte Voraussetzungen', 'finale', { requires: ['lager', 'lager'] }, /Doppelte Voraussetzung/],
-    ['ungültige Modulkonfiguration', 'eingang', { config: { questions: [] } }, /Ungültige Spielkonfiguration/],
+    ['unbekannte Module', 'quiz', { moduleId: 'missing' }, /unbekanntes Modul/],
+    ['fehlende Voraussetzungen', 'quiz', { requires: ['missing'] }, /Unbekannte Level-Voraussetzung/],
+    ['Zyklen', 'quiz', { requires: ['familienfoto'] }, /Zyklische Voraussetzung/],
+    ['doppelte Level-IDs', 'memory', { id: 'quiz' }, /Doppelte Level-ID/],
+    ['doppelte Voraussetzungen', 'familienfoto', { requires: ['memory', 'memory'] }, /Doppelte Voraussetzung/],
+    ['ungültige Modulkonfiguration', 'quiz', { config: { questions: [] } }, /Ungültige Spielkonfiguration/],
   ])('weist %s zurück', (_label, target, changes, message) => {
     const levels = demo.levels.map((level) => level.id === target ? { ...level, ...changes } : level)
     expect(() => loadMission({ ...demo, levels }, gameRegistry)).toThrow(message)

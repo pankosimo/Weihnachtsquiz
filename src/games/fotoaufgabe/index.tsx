@@ -3,14 +3,15 @@ import { z } from 'zod'
 import { defineGame, gameContractVersion, type GameModule, type GameViewProps } from '../../core/game-module'
 import './photo.css'
 
-export const maxPhotoCount = 5
+export const maxPhotoCount = 20
 export const maxPromptLength = 400
 const maxPhotoSize = 20 * 1024 * 1024
 
 const configSchema = z.strictObject({
   prompt: z.string().trim().min(1).max(maxPromptLength),
   requiredPhotos: z.number().int().min(1).max(maxPhotoCount),
-})
+  maxPhotos: z.number().int().min(1).max(maxPhotoCount).optional(),
+}).refine(({ requiredPhotos, maxPhotos }) => maxPhotos === undefined || maxPhotos >= requiredPhotos)
 const stateSchema = z.strictObject({ submitted: z.boolean() })
 const actionSchema = z.strictObject({
   type: z.literal('confirm-photos'),
@@ -23,8 +24,9 @@ type Action = z.infer<typeof actionSchema>
 type Photo = { url: string; name: string; file: File; signature: string; status: 'loading' | 'ready' | 'failed' }
 
 function PhotoTaskView({ config, state, dispatch, services }: GameViewProps<PhotoTaskConfig, State, Action>) {
-  const { prompt, requiredPhotos } = config
+  const { prompt, requiredPhotos, maxPhotos = requiredPhotos } = config
   const uploadPhotos = services?.uploadPhotos
+  const needsCode = Boolean(uploadPhotos && services?.uploadRequiresCode !== false)
   const id = useId()
   const input = useRef<HTMLInputElement>(null)
   const focusPicker = useRef(false)
@@ -36,6 +38,7 @@ function PhotoTaskView({ config, state, dispatch, services }: GameViewProps<Phot
   const [uploading, setUploading] = useState(false)
   const uploadInFlight = useRef(false)
   const readyCount = photos.filter((photo) => photo.status === 'ready').length
+  const ready = readyCount >= requiredPhotos && readyCount === photos.length
 
   useEffect(() => {
     const activeUrls = photoUrls.current
@@ -56,8 +59,8 @@ function PhotoTaskView({ config, state, dispatch, services }: GameViewProps<Phot
     const next = [...photos]
     let message = ''
     for (const file of files) {
-      if (next.length >= requiredPhotos) {
-        message = `Für diese Aufgabe kannst du ${requiredPhotos} ${requiredPhotos === 1 ? 'Foto' : 'Fotos'} auswählen.`
+      if (next.length >= maxPhotos) {
+        message = `Für diese Aufgabe kannst du bis zu ${maxPhotos} ${maxPhotos === 1 ? 'Foto' : 'Fotos'} auswählen.`
         break
       }
       if (!file.size || file.size > maxPhotoSize || (file.type && !file.type.startsWith('image/'))) {
@@ -91,7 +94,7 @@ function PhotoTaskView({ config, state, dispatch, services }: GameViewProps<Phot
   }
 
   async function confirmPhotos() {
-    if (readyCount < requiredPhotos || uploadInFlight.current) return
+    if (!ready || uploadInFlight.current) return
     if (uploadPhotos) {
       uploadInFlight.current = true
       setUploading(true)
@@ -121,15 +124,18 @@ function PhotoTaskView({ config, state, dispatch, services }: GameViewProps<Phot
         <div className="photo-add">
           <div className="photo-picker">
             <input ref={input} id={id} type="file"
-              accept={uploadPhotos ? 'image/jpeg,image/png,image/webp' : 'image/*'} multiple={requiredPhotos > 1}
-              disabled={uploading || photos.length >= requiredPhotos} aria-describedby={`${id}-help`}
+              accept={uploadPhotos ? 'image/jpeg,image/png,image/webp' : 'image/*'} multiple={maxPhotos > 1}
+              disabled={uploading || photos.length >= maxPhotos} aria-describedby={`${id}-help`}
               onChange={(event) => {
                 addPhotos(event.currentTarget.files)
                 event.currentTarget.value = ''
               }} />
             <label htmlFor={id}>Fotos auswählen</label>
           </div>
-          <span className="photo-meta" role="status">{readyCount} von {requiredPhotos} Fotos bereit</span>
+          <span className="photo-meta" role="status">
+            {maxPhotos === requiredPhotos ? `${readyCount} von ${requiredPhotos} Fotos bereit`
+              : `${readyCount} Fotos bereit (mindestens ${requiredPhotos})`}
+          </span>
         </div>
       )}
       {notice && <p className="photo-meta" role="status">{notice}</p>}
@@ -150,7 +156,7 @@ function PhotoTaskView({ config, state, dispatch, services }: GameViewProps<Phot
           ))}
         </ul>
       )}
-      {!state.submitted && uploadPhotos && (
+      {!state.submitted && needsCode && (
         <label className="photo-code">
           Upload-Code
           <input type="password" autoComplete="off" maxLength={128} value={accessCode} disabled={uploading}
@@ -161,7 +167,7 @@ function PhotoTaskView({ config, state, dispatch, services }: GameViewProps<Phot
       {uploading && <p className="photo-meta" role="status">Die Fotos werden hochgeladen.</p>}
       {!state.submitted && (
         <button className="button primary" type="button"
-          disabled={readyCount < requiredPhotos || uploading || Boolean(uploadPhotos && !accessCode.trim())}
+          disabled={!ready || uploading || (needsCode && !accessCode.trim())}
           onClick={() => { void confirmPhotos() }}>
           {uploadError ? 'Upload erneut versuchen' : uploadPhotos ? 'Fotos hochladen und bestätigen' : 'Aufgabe abschließen'}
         </button>
@@ -180,6 +186,9 @@ const module = {
   initialize: () => ({ submitted: false }),
   update(config, state, action) {
     if (state.submitted) return { state, status: 'complete', progress: 1 }
+    if (action.count > (config.maxPhotos ?? config.requiredPhotos)) {
+      return { state, status: 'failure', message: 'Für diese Aufgabe wurden zu viele Fotos ausgewählt.' }
+    }
     if (action.count < config.requiredPhotos) {
       return { state, status: 'failure', message: 'Es fehlen noch Fotos für diese Aufgabe.' }
     }
